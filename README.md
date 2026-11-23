@@ -10,7 +10,8 @@ Basado en [`ToadKing/wii-u-gc-adapter`](https://github.com/ToadKing/wii-u-gc-ada
 
 - **Plug & Play persistente:** el servicio `wii-u-gc-adapter.service` arranca automáticamente con el sistema y carga `uinput`.
 - **Hotplug completo:** detecta en vivo tanto el adaptador USB como los 4 puertos de control al conectarlos o desconectarlos.
-- **Compatible con Steam, Proton, juegos nativos y navegadores:** expone cada puerto conectado como un mando virtual estándar (`evdev` / `uinput` en `/dev/input/event*` y `/dev/input/js*`).
+- **Mapeo SDL/Steam corregido:** el botón **Z** se mapea a `BTN_TR` (**RB** / `rightshoulder`, en lugar de `BTN_TR2` que SDL ignoraba), el click digital de **L** a `BTN_TL` (**LB**), y los gatillos analógicos **L/R** tienen zona muerta calibrada para evitar pulsaciones fantasma en menús y remapeo de controles.
+- **Soporte completo de Steam Input y Switch Pro Controller:** incluye las reglas oficiales `60-steam-input.rules` de Valve para otorgar permisos `uaccess` sobre `/dev/uinput` y `/dev/hidraw*` (necesarios en Steam Flatpak para que Steam Input pueda crear mandos virtuales Xbox 360 y leer el Nintendo Switch Pro Controller por USB o Bluetooth).
 - **Soporte de vibración (rumble):** conecta también el cable USB **gris** además del **negro**.
 - **Compatible con Dolphin / Slippi:** incluye reglas `udev` para acceso directo y el comando `gc-adapter-mode` para alternar entre modo PC y modo Dolphin nativo en un segundo.
 

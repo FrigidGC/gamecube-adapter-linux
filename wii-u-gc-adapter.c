@@ -40,9 +40,9 @@
 
 const int BUTTON_OFFSET_VALUES[16] = {
    BTN_START,
-   BTN_TR2,
-   BTN_TR,
-   BTN_TL,
+   BTN_TR,    // Z -> rightshoulder (RB) so SDL/Steam/Proton map it properly
+   BTN_TR2,   // R digital click (analog R is already ABS_RZ / RT)
+   BTN_TL,    // L digital click -> leftshoulder (LB)
    -1,
    -1,
    -1,
@@ -170,8 +170,15 @@ static bool uinput_create(int i, struct ports *port, unsigned char type)
       uinput_dev.absmin[ABS_Y]  = 20; uinput_dev.absmax[ABS_Y]  = 235;
       uinput_dev.absmin[ABS_RX] = 30; uinput_dev.absmax[ABS_RX] = 225;
       uinput_dev.absmin[ABS_RY] = 30; uinput_dev.absmax[ABS_RY] = 225;
-      uinput_dev.absmin[ABS_Z]  = 25; uinput_dev.absmax[ABS_Z]  = 225;
-      uinput_dev.absmin[ABS_RZ] = 25; uinput_dev.absmax[ABS_RZ] = 225;
+      uinput_dev.absmin[ABS_Z]  = 38; uinput_dev.absmax[ABS_Z]  = 225;
+      uinput_dev.absmin[ABS_RZ] = 38; uinput_dev.absmax[ABS_RZ] = 225;
+
+      uinput_dev.absfuzz[ABS_X]  = 2; uinput_dev.absflat[ABS_X]  = 8;
+      uinput_dev.absfuzz[ABS_Y]  = 2; uinput_dev.absflat[ABS_Y]  = 8;
+      uinput_dev.absfuzz[ABS_RX] = 2; uinput_dev.absflat[ABS_RX] = 8;
+      uinput_dev.absfuzz[ABS_RY] = 2; uinput_dev.absflat[ABS_RY] = 8;
+      uinput_dev.absfuzz[ABS_Z]  = 2; uinput_dev.absflat[ABS_Z]  = 4;
+      uinput_dev.absfuzz[ABS_RZ] = 2; uinput_dev.absflat[ABS_RZ] = 4;
    }
 
    // rumble

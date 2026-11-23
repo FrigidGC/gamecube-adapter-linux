@@ -12,7 +12,7 @@ rm -f /etc/systemd/system/wii-u-gc-adapter.service
 systemctl daemon-reload
 
 echo "[2/4] Eliminando reglas udev..."
-rm -f /etc/udev/rules.d/51-gcadapter.rules
+rm -f /etc/udev/rules.d/51-gcadapter.rules /etc/udev/rules.d/60-steam-input.rules
 udevadm control --reload-rules
 
 echo "[3/4] Eliminando configuración de uinput..."
