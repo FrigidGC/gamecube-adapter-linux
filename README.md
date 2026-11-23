@@ -1,42 +1,126 @@
-wii-u-gc-adapter
-================
+# Adaptador Oficial de GameCube (Nintendo Switch / Wii U) en Linux
 
-Tool for using the Wii U GameCube Adapter on Linux
+Driver, reglas `udev`, servicio `systemd` y utilidad de cambio de modo para usar controles de **GameCube** en Linux mediante el **adaptador oficial USB de Nintendo Switch / Wii U** (`WUP-028`, USB ID `057e:0337`).
 
-Prerequisites
--------------
-* libudev
-* libusb(x) >= 1.0.16
+Basado en [`ToadKing/wii-u-gc-adapter`](https://github.com/ToadKing/wii-u-gc-adapter) (licencia MIT), con parche de apagado limpio rápido (`SIGTERM`), instalación automatizada para Linux/Fedora (compatible con SELinux), persistencia automática tras reinicios y soporte de *hotplug*.
 
-Building
---------
-Just run `make`. That's all there is to it!
+---
 
-Usage
------
-Simply run the program. You'll probably have to run it as root in order to
-grab the USB device from the kernel and use the uinput interface. Both of
-these can be worked around with udev rules, which I'm currently too lazy to
-add at the moment. To stop the program just kill it in any way you want.
+## Características
 
-Seperate virtual controllers are created for each one plugged into the adapter
-and hotplugging (both controllers and adapters) is supported.
+- **Plug & Play persistente:** el servicio `wii-u-gc-adapter.service` arranca automáticamente con el sistema y carga `uinput`.
+- **Hotplug completo:** detecta en vivo tanto el adaptador USB como los 4 puertos de control al conectarlos o desconectarlos.
+- **Compatible con Steam, Proton, juegos nativos y navegadores:** expone cada puerto conectado como un mando virtual estándar (`evdev` / `uinput` en `/dev/input/event*` y `/dev/input/js*`).
+- **Soporte de vibración (rumble):** conecta también el cable USB **gris** además del **negro**.
+- **Compatible con Dolphin / Slippi:** incluye reglas `udev` para acceso directo y el comando `gc-adapter-mode` para alternar entre modo PC y modo Dolphin nativo en un segundo.
 
-Quirks
-------
-* It's new, so there might be bugs! Please report them!
-* The uinput kernel module is required. If it's not autoloaded, you should do
-  so with `modprobe uinput`
-* Input ranges on the sticks/analog triggers are scaled to try to match the
-  physical ranges of the controls. To remove this scaling run the program with
-  the `--raw` flag.
-* If all your controllers start messing with the mouse cursor, you can fix
-  them with this xorg.conf rule. (You can place it in a file in xorg.conf.d)
+---
 
-````
-Section "InputClass"
-        Identifier "Wii U GameCube Adapter Blacklist"
-        MatchProduct "Wii U GameCube Adapter Port "
-        Option "Ignore" "on"
-EndSection
-````
+## Requisitos previos
+
+Instala el compilador y los encabezados de `libusb` y `libudev`:
+
+### Fedora
+```bash
+sudo dnf install gcc make pkgconf-pkg-config libusb1-devel systemd-devel
+```
+
+### Ubuntu / Debian
+```bash
+sudo apt install build-essential pkg-config libusb-1.0-0-dev libudev-dev
+```
+
+### Arch Linux
+```bash
+sudo pacman -S base-devel pkgconf libusb systemd-libs
+```
+
+---
+
+## Instalación
+
+1. Clona el repositorio:
+   ```bash
+   git clone https://github.com/FrigidGC/gamecube-adapter-linux.git
+   cd gamecube-adapter-linux
+   ```
+
+2. Ejecuta el instalador (compila el driver si aún no existe, instala binarios, reglas `udev`, carga de `uinput` y activa el servicio `systemd`):
+   ```bash
+   sudo bash install.sh
+   ```
+
+> **Nota:** Si prefieres compilar antes como usuario normal, corre `make` y luego `sudo bash install.sh`.
+
+---
+
+## Uso diario
+
+Una vez instalado **no tienes que volver a configurarlo**:
+- Conecta el cable USB **negro** a la PC (y el **gris** si quieres vibración).
+- Conecta hasta 4 controles de GameCube al adaptador en cualquier momento.
+- Aparecerán automáticamente como `Wii U GameCube Adapter Port 1..4`.
+
+### Alternar entre modo PC/Steam y Dolphin nativo
+
+El adaptador oficial (`057e:0337`) solo puede ser reclamado por un programa a la vez:
+- **Modo PC / Steam (por defecto):** el servicio `wii-u-gc-adapter` convierte el adaptador en mandos estándar para toda la PC.
+- **Modo Dolphin / Slippi nativo:** Dolphin habla directamente por USB con el adaptador (*GameCube Adapter for Wii U*), por lo que requiere detener temporalmente el servicio.
+
+Usa la utilidad `gc-adapter-mode`:
+
+```bash
+# Ver si el adaptador y los mandos están detectados
+gc-adapter-mode status
+
+# Liberar el USB para usar modo nativo en Dolphin / Slippi
+gc-adapter-mode dolphin
+
+# Volver al modo PC / Steam / juegos generales
+gc-adapter-mode pc
+```
+
+*(Al reiniciar la PC, el sistema siempre arranca de nuevo en modo PC automáticamente.)*
+
+---
+
+## Configuración en Steam (incluyendo Flatpak)
+
+1. Abre **Steam → Parámetros → Mando**.
+2. Asegúrate de tener activado **Steam Input** para mandos genéricos si deseas remapear botones por juego.
+3. En Steam Flatpak los permisos `devices=all` y `/run/udev:ro` suelen venir activos; las reglas en `51-gcadapter.rules` ya otorgan acceso de lectura/escritura (`uaccess` / `0666`) a los mandos virtuales.
+
+### Mapeo opcional para juegos SDL2 antiguos
+Si un juego antiguo con SDL2 no reconoce el orden de botones automáticamente, revisa [`SDL_GameController.txt`](SDL_GameController.txt).
+
+---
+
+## Diagnóstico y solución de problemas
+
+```bash
+# Comprobar que el sistema detecta el adaptador USB (057e:0337)
+lsusb -d 057e:0337
+
+# Ver estado del servicio y controles virtuales activos
+gc-adapter-mode status
+
+# Ver registros en vivo del driver
+journalctl -u wii-u-gc-adapter.service -f
+```
+
+- **No aparece ningún mando en `/dev/input/js*`:** revisa que el cable USB **negro** esté bien conectado y que el control esté enchufado firmemente al adaptador.
+- **Los sticks tienen rango reducido o prefieres valores crudos:** puedes pasar `--raw` en `ExecStart` dentro de `/etc/systemd/system/wii-u-gc-adapter.service` y recargar con `sudo systemctl daemon-reload && sudo systemctl restart wii-u-gc-adapter.service`.
+
+---
+
+## Desinstalación
+
+```bash
+sudo bash uninstall.sh
+```
+
+---
+
+## Licencia y créditos
+
+El driver en C (`wii-u-gc-adapter.c`) es obra original de **Michael Lelli (`ToadKing`)** bajo la licencia **MIT** (ver [`LICENSE`](LICENSE)).

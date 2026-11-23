@@ -3,6 +3,7 @@
 #define _XOPEN_SOURCE 600
 
 #include <time.h>
+#include <sys/time.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -733,8 +734,9 @@ int main(int argc, char *argv[])
    }
 
    // pump events until shutdown & all helper threads finish cleaning up
+   struct timeval tv = { 0, 500000 };
    while (!quitting)
-      libusb_handle_events_completed(NULL, (int *)&quitting);
+      libusb_handle_events_timeout_completed(NULL, &tv, (int *)&quitting);
 
    while (adapters.next)
       remove_adapter(adapters.next->device);

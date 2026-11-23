@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+CMD="${1:-status}"
+
+case "$CMD" in
+  pc|steam|on|start)
+    sudo systemctl start wii-u-gc-adapter.service
+    echo "Modo PC / Steam activado (mandos virtuales activos en /dev/input/)."
+    ;;
+  dolphin|native|off|stop)
+    sudo systemctl stop wii-u-gc-adapter.service
+    echo "Modo Dolphin / Nativo activado (adaptador USB 057e:0337 libre para acceso directo)."
+    ;;
+  status)
+    echo "=== Adaptador USB ==="
+    lsusb -d 057e:0337 || echo "Adaptador 057e:0337 no detectado"
+    echo
+    echo "=== Servicio wii-u-gc-adapter ==="
+    systemctl is-active wii-u-gc-adapter.service || true
+    echo
+    echo "=== Controles virtuales detectados ==="
+    grep -i -B1 -A4 "Wii U GameCube Adapter" /proc/bus/input/devices || echo "Ningún control GameCube conectado al adaptador (o servicio detenido)."
+    ;;
+  *)
+    echo "Uso: gc-adapter-mode [pc|dolphin|status]"
+    exit 1
+    ;;
+esac

@@ -1,0 +1,14 @@
+[Unit]
+Description=Nintendo Wii U / Switch GameCube Controller Adapter Driver
+After=systemd-udev-settle.service
+
+[Service]
+Type=simple
+ExecStartPre=/usr/sbin/modprobe uinput
+ExecStart=/usr/local/bin/wii-u-gc-adapter
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=5
+
+[Install]
+WantedBy=multi-user.target
